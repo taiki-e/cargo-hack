@@ -1,4 +1,6 @@
 target
+Cargo.lock
+!/Cargo.lock
 mutants.out*
 
 # For platform and editor specific settings, it is recommended to add to
