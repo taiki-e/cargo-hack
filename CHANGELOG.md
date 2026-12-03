@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+- Commit `Cargo.lock` to the repository. ([#319](https://github.com/taiki-e/cargo-hack/pull/319))
+
 ## [0.6.46] - 2026-11-01
 
 - Support `-m` alias [added in Cargo 1.97](https://github.com/rust-lang/cargo/pull/16858).
