@@ -33,64 +33,16 @@ concurrency:
 
 jobs:
   tidy:
-    uses: taiki-e/github-actions/.github/workflows/tidy.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
+    uses: taiki-e/github-actions/.github/workflows/tidy.yml@f66b66bb9fba80142eafd2a50d775209dda0daaa # 2026.12.4
     permissions:
       security-events: write # for github/codeql-action/*
-  codeql:
+  test:
     needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/codeql.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
+    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@f66b66bb9fba80142eafd2a50d775209dda0daaa # 2026.12.4
     permissions:
       security-events: write # for github/codeql-action/*
     with:
-      language: rust
-  miri:
-    needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-miri.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
-  msrv:
-    needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-msrv.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
-  release-dry-run:
-    needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-release-dry-run.yml@6808e76c19fbe8a4a004d9b0d0e6fee429ed8f0a # 2026.12.1
-
-  test:
-    needs: tidy
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - rust: stable
-          - rust: beta
-          - rust: nightly
-          - rust: nightly
-            os: macos-latest
-          - rust: nightly
-            os: windows-latest
-    runs-on: ${{ matrix.os || 'ubuntu-24.04' }}
-    timeout-minutes: 60
-    steps:
-      - uses: taiki-e/checkout-action@7d1e50e93dc4fb3bba58f85018fadf77898aee8b # v1.4.2
-      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
-        with:
-          tool: rust@${{ matrix.rust }}
-          fallback: none
-      - run: cargo test --workspace --all-features
-      - run: |
-          cargo install --path . --debug
-          cd -- tests/fixtures/real
-          cargo hack check --feature-powerset --workspace
-          cargo hack check --feature-powerset --workspace --message-format=json
-          cd -- ../rust-version
-          rustup toolchain remove 1.63 1.64 1.65
-          cargo hack check --rust-version --workspace --locked
-          cargo uninstall cargo-hack
-      - uses: taiki-e/install-action@ab49d3c64680143e184118bed66a46419fc15519 # v2.90.5
-        with:
-          tool: cargo-hack,cargo-minimal-versions
-          fallback: none
-      - run: cargo hack build --workspace --no-private --feature-powerset --no-dev-deps
-      - run: cargo minimal-versions build --workspace --no-private --detach-path-deps=skip-exact --all-features
-      - run: cargo minimal-versions build --workspace --no-private --detach-path-deps=skip-exact --all-features --direct
+      no-std: false
 
   test-compat:
     name: test (1.${{ matrix.rust }})

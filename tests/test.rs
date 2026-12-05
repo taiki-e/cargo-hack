@@ -7,7 +7,7 @@ mod auxiliary;
 use std::{
     env::{self, consts::EXE_SUFFIX},
     path::{MAIN_SEPARATOR, Path},
-    sync::Mutex,
+    sync::{Mutex, PoisonError},
 };
 
 use test_helper::git::assert_diff;
@@ -365,6 +365,30 @@ fn log_group() {
             ::endgroup::
             ",
         );
+}
+
+#[test]
+fn github_actions_log_group() {
+    let args = ["check", "--feature-powerset", "--workspace"];
+    let markers = "::group::\n::endgroup::";
+    cargo_hack(args)
+        .env("GITHUB_ACTIONS", "true")
+        .assert_success("default_feature_behavior")
+        .stdout_contains(
+            "
+            ::group::running `cargo check --no-default-features` on has_default
+            ::endgroup::
+            ::group::running `cargo check` on no_default
+            ",
+        )
+        .stderr_not_contains(markers);
+
+    cargo_hack(args)
+        .arg("--message-format=json")
+        .env("GITHUB_ACTIONS", "true")
+        .assert_success("default_feature_behavior")
+        .stderr_contains("running `cargo check --message-format=json` on no_default")
+        .stderr_not_contains(markers);
 }
 
 #[test]
@@ -1480,7 +1504,7 @@ fn version_range() {
     if !has_rustup() {
         return;
     }
-    let _r = RUSTUP_TOOLCHAIN_CHANGES.lock().unwrap();
+    let _r = RUSTUP_TOOLCHAIN_CHANGES.lock().unwrap_or_else(PoisonError::into_inner);
 
     cargo_hack(["check", "--version-range", "1.74..=1.75"]).assert_success("real").stderr_contains(
         "
@@ -1569,7 +1593,7 @@ fn rust_version() {
     if !has_rustup() {
         return;
     }
-    let _r = RUSTUP_TOOLCHAIN_CHANGES.lock().unwrap();
+    let _r = RUSTUP_TOOLCHAIN_CHANGES.lock().unwrap_or_else(PoisonError::into_inner);
 
     cargo_hack(["check", "--rust-version", "--package=member1", "--package=member2"])
         .assert_success("rust-version")
@@ -1589,6 +1613,17 @@ fn rust_version() {
             running `rustup run 1.76 cargo check --locked` on real (4/4)
             ",
         );
+
+    // Pass --target to run rustup even when the toolchain is already installed.
+    cargo_hack(["check", "--rust-version", "--workspace", "--target", TARGET])
+        .env("GITHUB_ACTIONS", "true")
+        .assert_success("rust-version-install")
+        .stdout_contains(format!(
+            "
+            ::group::running `rustup toolchain add 1.78 --no-self-update --target {TARGET}`
+            ::group::running `rustup run 1.78 cargo check --target {TARGET}` on rust-version-install (1/1)
+            "
+        ));
 }
 
 #[test]
@@ -1597,7 +1632,7 @@ fn multi_target() {
     if !has_rustup() {
         return;
     }
-    let _r = RUSTUP_TOOLCHAIN_CHANGES.lock().unwrap();
+    let _r = RUSTUP_TOOLCHAIN_CHANGES.lock().unwrap_or_else(PoisonError::into_inner);
 
     let target_suffix = String::from("-") + TARGET.split_once('-').unwrap().1;
 
@@ -1683,7 +1718,7 @@ fn version_range_failure() {
     );
 
     // patch version
-    cargo_hack(["check", "--version-range", "1.77.1.."])
+    cargo_hack(["check", "--version-range", "1.77.1..=1.77"])
         .assert_failure("real") // warn
         .stderr_contains(
             "
