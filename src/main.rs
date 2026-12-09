@@ -166,7 +166,7 @@ fn try_main() -> Result<()> {
             // (This does not work around the underlying cargo bug: https://github.com/rust-lang/cargo/issues/10623)
             let mut regenerate_lockfile_on_51_or_up = false;
             for (cargo_version, packages) in versions {
-                versioned_cargo_exec_on_packages(
+                let res = versioned_cargo_exec_on_packages(
                     cx,
                     &packages,
                     cargo_version.minor,
@@ -174,7 +174,28 @@ fn try_main() -> Result<()> {
                     &mut keep_going,
                     &mut generate_lockfile,
                     &mut regenerate_lockfile_on_51_or_up,
-                )?;
+                );
+                if cx.clean_toolchain_per_version {
+                    let line = cmd!(
+                        "rustup",
+                        "toolchain",
+                        "uninstall",
+                        format!("1.{}", cargo_version.minor),
+                    );
+                    if cx.print_command_list {
+                        print_command(line);
+                    } else {
+                        let _guard = cx.log_group.print(&format!("running {line}"));
+                        if let Err(e) = line.run() {
+                            if res.is_ok() {
+                                return Err(e);
+                            }
+                            // Preserve the original command error if cleanup also fails.
+                            error!("{e:#}");
+                        }
+                    }
+                }
+                res?;
             }
         } else {
             match cx.workspace_behavior {
@@ -461,13 +482,12 @@ fn versioned_cargo_exec_on_packages(
         *regenerate_lockfile_on_51_or_up = true;
     }
 
-    if cx.clean_per_version {
-        cargo_clean(cx, None)?;
-    }
-
-    let mut line = line.clone();
     line.leading_arg(&toolchain);
     line.leading_arg("cargo");
+    if cx.clean_per_version {
+        cargo_clean(cx, None, &line)?;
+    }
+
     line.apply_context(cx);
     exec_on_packages(cx, packages, line, progress, keep_going, cargo_version)
 }
@@ -759,7 +779,7 @@ fn exec_cargo_inner(
     }
 
     if cx.clean_per_run {
-        cargo_clean(cx, id)?;
+        cargo_clean(cx, id, line)?;
     }
 
     if cx.print_command_list {
@@ -772,8 +792,9 @@ fn exec_cargo_inner(
     line.run()
 }
 
-fn cargo_clean(cx: &Context, id: Option<PackageId>) -> Result<()> {
-    let mut line = cx.cargo();
+fn cargo_clean(cx: &Context, id: Option<PackageId>, cargo: &ProcessBuilder<'_>) -> Result<()> {
+    // The original Cargo may belong to a toolchain that has already been uninstalled.
+    let mut line = if cx.clean_toolchain_per_version { cargo.new_command() } else { cx.cargo() };
     line.arg("clean");
     if cx.locked {
         line.arg("--locked");

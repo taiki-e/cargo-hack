@@ -51,6 +51,8 @@ pub(crate) struct Args {
     pub(crate) clean_per_run: bool,
     /// --clean-per-version
     pub(crate) clean_per_version: bool,
+    /// --clean-toolchain-per-version
+    pub(crate) clean_toolchain_per_version: bool,
     /// --keep-going
     pub(crate) keep_going: bool,
     /// --partition
@@ -173,6 +175,7 @@ impl Args {
         let mut ignore_unknown_features = false;
         let mut clean_per_run = false;
         let mut clean_per_version = false;
+        let mut clean_toolchain_per_version = false;
         let mut keep_going = false;
         let mut partition = None;
         let mut print_command_list = false;
@@ -351,6 +354,7 @@ impl Args {
                 Long("include-deps-features") => parse_flag!(include_deps_features),
                 Long("clean-per-run") => parse_flag!(clean_per_run),
                 Long("clean-per-version") => parse_flag!(clean_per_version),
+                Long("clean-toolchain-per-version") => parse_flag!(clean_toolchain_per_version),
                 Long("keep-going") => parse_flag!(keep_going),
                 Long("partition") => parse_opt!(partition, false),
                 Long("print-command-list") => parse_flag!(print_command_list),
@@ -621,6 +625,9 @@ impl Args {
             if clean_per_version {
                 requires("--clean-per-version", &["--version-range"])?;
             }
+            if clean_toolchain_per_version {
+                requires("--clean-toolchain-per-version", &["--version-range", "--rust-version"])?;
+            }
         }
 
         let version_step = version_step.as_deref().map(str::parse::<u16>).transpose()?.unwrap_or(1);
@@ -684,6 +691,7 @@ impl Args {
             optional_deps,
             clean_per_run,
             clean_per_version,
+            clean_toolchain_per_version,
             keep_going,
             partition,
             print_command_list,
@@ -903,6 +911,16 @@ const HELP: &[HelpText<'_>] = &[
         "Note that dependencies artifacts will also be removed.",
         "This flag can only be used together with --version-range flag.",
     ]),
+    (
+        "",
+        "--clean-toolchain-per-version",
+        "",
+        "Uninstall each toolchain after running commands on it",
+        &[
+            "Toolchains that were already installed before the run will also be uninstalled.",
+            "This flag can only be used together with --version-range or --rust-version flag.",
+        ],
+    ),
     ("", "--keep-going", "", "Keep going on failure", &[]),
     ("", "--partition", "<M/N>", "Partition runs and execute only its subset according to M/N", &[
     ]),

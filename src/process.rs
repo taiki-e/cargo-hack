@@ -84,6 +84,13 @@ impl<'a> ProcessBuilder<'a> {
         self
     }
 
+    /// Creates a command with the same program and leading arguments.
+    pub(crate) fn new_command(&self) -> Self {
+        let mut cmd = Self::new(self.program.to_os_string());
+        cmd.leading_args.clone_from(&self.leading_args);
+        cmd
+    }
+
     pub(crate) fn apply_context(&mut self, cx: &'a Context) -> &mut Self {
         self.propagated_leading_args = &cx.leading_args;
         self.trailing_args = &cx.trailing_args;

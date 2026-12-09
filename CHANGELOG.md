@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+- Add `--clean-toolchain-per-version` flag.
+
 ## [0.6.47] - 2026-12-03
 
 - Commit `Cargo.lock` to the repository. ([#319](https://github.com/taiki-e/cargo-hack/pull/319))
