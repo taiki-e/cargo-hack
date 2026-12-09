@@ -12,7 +12,7 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
-- Add `--clean-toolchain-per-version` flag.
+- Add `--clean-toolchain-per-version` flag. ([#326](https://github.com/taiki-e/cargo-hack/pull/326))
 
 ## [0.6.47] - 2026-12-03
 
