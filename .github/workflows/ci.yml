@@ -43,6 +43,7 @@ jobs:
       security-events: write # for github/codeql-action/*
     with:
       no-std: false
+      careful: false # https://github.com/rust-lang/rust/issues/167284
 
   test-compat:
     name: test (1.${{ matrix.rust }})
