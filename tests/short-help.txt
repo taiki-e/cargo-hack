@@ -46,6 +46,7 @@ OPTIONS:
         --clean-per-run                  Remove artifacts for that package before running the
                                          command
         --clean-per-version              Remove artifacts per Rust version
+        --clean-toolchain-per-version    Uninstall each toolchain after running commands on it
         --keep-going                     Keep going on failure
         --partition <M/N>                Partition runs and execute only its subset according to
                                          M/N

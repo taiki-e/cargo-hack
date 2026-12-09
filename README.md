@@ -219,6 +219,13 @@ OPTIONS:
 
             This flag can only be used together with --version-range flag.
 
+        --clean-toolchain-per-version
+            Uninstall each toolchain after running commands on it.
+
+            Toolchains that were already installed before the run will also be uninstalled.
+
+            This flag can only be used together with --version-range or --rust-version flag.
+
         --keep-going
             Keep going on failure.
 
