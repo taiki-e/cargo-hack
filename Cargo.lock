@@ -42,7 +42,7 @@ dependencies = [
 
 [[package]]
 name = "cargo-hack"
-version = "0.6.47"
+version = "0.6.48"
 dependencies = [
  "anyhow",
  "build-context",

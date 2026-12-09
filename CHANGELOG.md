@@ -12,6 +12,8 @@ Note: In this file, do not use the hard wrap in the middle of a sentence for com
 
 ## [Unreleased]
 
+## [0.6.48] - 2026-12-09
+
 - Add `--clean-toolchain-per-version` flag. ([#326](https://github.com/taiki-e/cargo-hack/pull/326))
 
 ## [0.6.47] - 2026-12-03
@@ -598,7 +600,8 @@ See [#89](https://github.com/taiki-e/cargo-hack/pull/89) for more.
 
 Initial release
 
-[Unreleased]: https://github.com/taiki-e/cargo-hack/compare/v0.6.47...HEAD
+[Unreleased]: https://github.com/taiki-e/cargo-hack/compare/v0.6.48...HEAD
+[0.6.48]: https://github.com/taiki-e/cargo-hack/compare/v0.6.47...v0.6.48
 [0.6.47]: https://github.com/taiki-e/cargo-hack/compare/v0.6.46...v0.6.47
 [0.6.46]: https://github.com/taiki-e/cargo-hack/compare/v0.6.45...v0.6.46
 [0.6.45]: https://github.com/taiki-e/cargo-hack/compare/v0.6.44...v0.6.45
