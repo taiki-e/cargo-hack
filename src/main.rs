@@ -162,6 +162,40 @@ fn try_main() -> Result<()> {
             // https://github.com/taiki-e/cargo-hack/issues/234#issuecomment-2028517197
             let mut generate_lockfile =
                 !cx.locked && versions.first_key_value().unwrap().0.minor < 60;
+            // Cargo 1.84 introduced MSRV-aware resolution. If configured, use the
+            // calling Cargo to resolve before the older toolchain sees the lockfile.
+            if !generate_lockfile
+                && range == VersionRange::msrv()
+                && !cx.locked
+                && cx.cargo_version >= 84
+                && versions.first_key_value().unwrap().0.minor < 84
+                && !cx.workspace_root().join("Cargo.lock").exists()
+                && !cx.leading_args.iter().any(|arg| {
+                    // Do not guess the effective configuration or output path
+                    // when the Cargo invocation has explicit overrides.
+                    arg == "--frozen"
+                        || arg == "--config"
+                        || arg.starts_with("--config=")
+                        || arg == "--lockfile-path"
+                        || arg.starts_with("--lockfile-path=")
+                })
+                && msrv_resolver_fallback(cx)?
+            {
+                let mut line = cx.cargo();
+                line.arg("generate-lockfile");
+                if let Some(path) = &cx.manifest_path {
+                    line.arg("--manifest-path").arg(path);
+                }
+                if cx.leading_args.iter().any(|arg| arg == "--offline") {
+                    line.arg("--offline");
+                }
+                if cx.print_command_list {
+                    print_command(line);
+                } else {
+                    line.run_with_output()?;
+                }
+            }
+
             // Workaround for spurious "failed to select a version" error.
             // (This does not work around the underlying cargo bug: https://github.com/rust-lang/cargo/issues/10623)
             let mut regenerate_lockfile_on_51_or_up = false;
@@ -439,6 +473,26 @@ fn determine_package_list(cx: &Context) -> Result<Vec<PackageRuns<'_>>> {
             .and_then(|&id| determine_kind(cx, id, multiple_packages).map(|p| vec![p]))
             .unwrap_or_default()
     })
+}
+
+fn msrv_resolver_fallback(cx: &Context) -> Result<bool> {
+    if let Some(value) = env::var_os("CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS") {
+        return Ok(value == "fallback");
+    }
+    for path in cargo_config2::Walk::new(&cx.current_dir) {
+        let config: toml_edit::DocumentMut = std::fs::read_to_string(path)?.parse()?;
+        if let Some(value) = config
+            .get("resolver")
+            .and_then(|resolver| resolver.get("incompatible-rust-versions"))
+        {
+            return Ok(value.as_str() == Some("fallback"));
+        }
+        // Do not infer the effective setting through configurations with includes.
+        if config.contains_key("include") {
+            return Ok(false);
+        }
+    }
+    Ok(false)
 }
 
 fn versioned_cargo_exec_on_packages(
