@@ -307,7 +307,9 @@ properly. (When used for this purpose, it is recommended to use with
 cargo hack check --feature-powerset --no-dev-deps
 ```
 
-cargo-hack deduplicate any fully equivalent feature combinations based on how the cargo features work. Therefore, it may be more efficient than checking all feature combinations in other ways.
+cargo-hack deduplicates any fully equivalent feature combinations based on how the cargo features work. Therefore, it may be more efficient than checking all feature combinations in other ways.
+
+For example, if `std = ["alloc"]`, enabling `std` also enables `alloc`, so the powerset does not need a separate `alloc,std` run in addition to `std`. This deduplication follows the feature relationships declared in `Cargo.toml`; it does not attempt to infer how `cfg` conditions use distinct features. Use `--depth` to limit the number of simultaneous features when a large powerset still produces too many runs.
 
 > [!TIP]
 > When using this flag results in a very large number of feature combinations, consider using [`--depth`](#--depth) option.
