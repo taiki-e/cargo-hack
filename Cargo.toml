@@ -38,6 +38,7 @@ toml_edit = "0.25"
 [dev-dependencies]
 build-context = "0.1"
 easy-ext = "1"
+fs-err = "3"
 tempfile = { version = "3", default-features = false }
 taiki-e-test-helper = { version = "0.2", features = ["cli", "doc", "git"] }
 
