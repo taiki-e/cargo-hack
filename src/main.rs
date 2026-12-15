@@ -480,10 +480,9 @@ fn msrv_resolver_fallback(cx: &Context) -> Result<bool> {
         return Ok(value == "fallback");
     }
     for path in cargo_config2::Walk::new(&cx.current_dir) {
-        let config: toml_edit::DocumentMut = std::fs::read_to_string(path)?.parse()?;
-        if let Some(value) = config
-            .get("resolver")
-            .and_then(|resolver| resolver.get("incompatible-rust-versions"))
+        let config: toml_edit::DocumentMut = fs::read_to_string(path)?.parse()?;
+        if let Some(value) =
+            config.get("resolver").and_then(|resolver| resolver.get("incompatible-rust-versions"))
         {
             return Ok(value.as_str() == Some("fallback"));
         }
