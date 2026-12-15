@@ -10,6 +10,7 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
+use fs_err as fs;
 use test_helper::git::assert_diff;
 
 use self::auxiliary::*;
@@ -1644,8 +1645,8 @@ fn rust_version_generates_lockfile_for_fallback() {
         let root = project.path();
         let write = |path: &str, text: &str| {
             let path = root.join(path);
-            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-            std::fs::write(path, text).unwrap();
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
         };
         write(
             "Cargo.toml",
@@ -1674,7 +1675,7 @@ fn rust_version_generates_lockfile_for_fallback() {
             write(&format!("{dep}/.cargo-checksum.json"), r#"{"files":{},"package":null}"#);
         }
         let nested = root.join("nested");
-        std::fs::create_dir(&nested).unwrap();
+        fs::create_dir(&nested).unwrap();
         let mut command =
             cargo_hack(["check", "--rust-version", "--offline", "--manifest-path=../Cargo.toml"]);
         let key = "CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS";
@@ -1691,7 +1692,7 @@ fn rust_version_generates_lockfile_for_fallback() {
             String::from_utf8_lossy(&output.stderr)
         );
         let version = if fallback { "1.0.0" } else { "1.1.0" };
-        let lockfile = std::fs::read_to_string(root.join("Cargo.lock")).unwrap();
+        let lockfile = fs::read_to_string(root.join("Cargo.lock")).unwrap();
         assert!(lockfile.contains(&format!("name = \"msrv-example\"\nversion = \"{version}\"")));
     }
 }
