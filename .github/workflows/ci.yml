@@ -33,17 +33,16 @@ concurrency:
 
 jobs:
   tidy:
-    uses: taiki-e/github-actions/.github/workflows/tidy.yml@f66b66bb9fba80142eafd2a50d775209dda0daaa # 2026.12.4
+    uses: taiki-e/github-actions/.github/workflows/tidy.yml@d5f44f5388e7b81733e9d2117de735eba19057d0 # 2026.12.19
     permissions:
       security-events: write # for github/codeql-action/*
   test:
     needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@f66b66bb9fba80142eafd2a50d775209dda0daaa # 2026.12.4
+    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@d5f44f5388e7b81733e9d2117de735eba19057d0 # 2026.12.19
     permissions:
       security-events: write # for github/codeql-action/*
     with:
       no-std: false
-      careful: false # https://github.com/rust-lang/rust/issues/167284
 
   test-compat:
     name: test (1.${{ matrix.rust }})
