@@ -28,7 +28,7 @@ use std::{
     str::FromStr,
 };
 
-use anyhow::{Error, Result, bail, format_err};
+use anyhow::{Context as _, Error, Result, bail, format_err};
 
 use crate::{
     cargo::match_pkg_spec,
@@ -382,63 +382,75 @@ struct PackageRuns<'a> {
     feature_count: usize,
 }
 
-fn determine_package_list(cx: &Context) -> Result<Vec<PackageRuns<'_>>> {
-    for spec in &cx.exclude {
-        if !cx.workspace_members().any(|&id| match_pkg_spec(cx.packages(id), spec).unwrap_or(false))
-        {
-            warn!(
-                "excluded package(s) `{spec}` not found in workspace `{}`",
-                cx.workspace_root().display()
-            );
+fn matching_packages(
+    cx: &Context,
+    specs: &[String],
+    exclude: bool,
+) -> Result<(HashSet<PackageId>, bool)> {
+    let mut ids = HashSet::new();
+    let mut matched_pattern = false;
+    for spec in specs {
+        // Package ID URLs can contain '?' in the query or brackets in the host.
+        let pattern = if !spec.contains("://") && spec.contains(['*', '?', '[', ']']) {
+            Some(
+                glob::Pattern::new(spec)
+                    .with_context(|| format!("cannot build glob pattern from `{spec}`"))?,
+            )
+        } else {
+            None
+        };
+        let mut matched = false;
+        for &id in cx.workspace_members() {
+            let pkg = cx.packages(id);
+            let matches = match &pattern {
+                Some(pattern) => pattern.matches(&pkg.name),
+                None => match_pkg_spec(pkg, spec).unwrap_or(false),
+            };
+            if matches {
+                matched = true;
+                matched_pattern |= pattern.is_some();
+                ids.insert(id);
+            }
+        }
+        if !matched {
+            let kind = if pattern.is_some() { "package pattern(s)" } else { "package(s)" };
+            let root = cx.workspace_root().display();
+            if exclude {
+                warn!("excluded {kind} `{spec}` not found in workspace `{root}`");
+            } else if pattern.is_some() {
+                bail!("{kind} `{spec}` not found in workspace `{root}`")
+            } else {
+                bail!("package ID specification `{spec}` matched no packages")
+            }
         }
     }
-    Ok(if cx.workspace {
-        let ids: Vec<_> = cx
-            .workspace_members()
-            .filter(|&&id| {
-                !cx.exclude.iter().any(|e| match_pkg_spec(cx.packages(id), e).unwrap_or(false))
-            })
-            .collect();
-        let multiple_packages = ids.len() > 1;
-        ids.iter().filter_map(|&&id| determine_kind(cx, id, multiple_packages)).collect()
-    } else if !cx.package.is_empty() {
-        if let Some(spec) = cx.package.iter().find(|p| {
-            !cx.workspace_members().any(|&id| match_pkg_spec(cx.packages(id), p).unwrap_or(false))
-        }) {
-            bail!("package ID specification `{spec}` matched no packages")
-        }
+    Ok((ids, matched_pattern))
+}
 
-        let ids: Vec<_> = cx
-            .workspace_members()
-            .filter(|&&id| {
-                cx.package.iter().any(|p| match_pkg_spec(cx.packages(id), p).unwrap_or(false))
-            })
-            .filter(|&&id| {
-                !cx.exclude.iter().any(|e| match_pkg_spec(cx.packages(id), e).unwrap_or(false))
-            })
-            .collect();
-        let multiple_packages = ids.len() > 1;
-        ids.iter().filter_map(|&&id| determine_kind(cx, id, multiple_packages)).collect()
-    } else if cx.current_package().is_none() {
-        let ids: Vec<_> = cx
-            .workspace_members()
-            .filter(|&&id| {
-                !cx.exclude.iter().any(|e| match_pkg_spec(cx.packages(id), e).unwrap_or(false))
-            })
-            .collect();
-        let multiple_packages = ids.len() > 1;
-        ids.iter().filter_map(|&&id| determine_kind(cx, id, multiple_packages)).collect()
+fn determine_package_list(cx: &Context) -> Result<Vec<PackageRuns<'_>>> {
+    let (excluded, mut matched_pattern) = matching_packages(cx, &cx.exclude, true)?;
+    let selected = if cx.workspace {
+        None
+    } else if !cx.package.is_empty() {
+        let (ids, pattern) = matching_packages(cx, &cx.package, false)?;
+        matched_pattern |= pattern;
+        Some(ids)
     } else {
-        let current_package = &cx.packages(cx.current_package().unwrap()).name;
-        let multiple_packages = false;
-        cx.workspace_members()
-            .find(|&&id| cx.packages(id).name == *current_package)
-            .filter(|&&id| {
-                !cx.exclude.iter().any(|e| match_pkg_spec(cx.packages(id), e).unwrap_or(false))
-            })
-            .and_then(|&id| determine_kind(cx, id, multiple_packages).map(|p| vec![p]))
-            .unwrap_or_default()
-    })
+        cx.current_package().map(|id| HashSet::from([id]))
+    };
+
+    // Iterate in workspace order even when multiple patterns match the same package.
+    let ids: Vec<_> = cx
+        .workspace_members()
+        .copied()
+        .filter(|id| selected.as_ref().is_none_or(|ids| ids.contains(id)) && !excluded.contains(id))
+        .collect();
+    // Preserve empty literal selections, but don't silently skip every check with a glob.
+    if ids.is_empty() && matched_pattern && cx.workspace_behavior == WorkspaceBehavior::Default {
+        bail!("no packages left after applying package patterns")
+    }
+    let multiple_packages = ids.len() > 1;
+    Ok(ids.into_iter().filter_map(|id| determine_kind(cx, id, multiple_packages)).collect())
 }
 
 fn versioned_cargo_exec_on_packages(

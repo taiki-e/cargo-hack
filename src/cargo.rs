@@ -23,7 +23,6 @@ pub(crate) fn version(mut cmd: ProcessBuilder<'_>) -> Result<Version> {
 }
 
 // From cargo-llvm-cov
-// TODO: glob pattern
 pub(crate) fn match_pkg_spec(pkg: &Package, name_or_spec: &str) -> Result<bool> {
     /*
     Refs: https://doc.rust-lang.org/1.93.0/cargo/reference/pkgid-spec.html
