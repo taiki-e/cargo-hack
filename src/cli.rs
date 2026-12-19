@@ -45,6 +45,8 @@ pub(crate) struct Args {
     pub(crate) no_private: bool,
     /// --ignore-private
     pub(crate) ignore_private: bool,
+    /// --exclude-non-lib-packages
+    pub(crate) exclude_non_lib_packages: bool,
     /// --ignore-unknown-features
     pub(crate) ignore_unknown_features: bool,
     /// --clean-per-run
@@ -172,6 +174,7 @@ impl Args {
         let mut feature_powerset = false;
         let mut no_private = false;
         let mut ignore_private = false;
+        let mut exclude_non_lib_packages = false;
         let mut ignore_unknown_features = false;
         let mut clean_per_run = false;
         let mut clean_per_version = false;
@@ -349,6 +352,7 @@ impl Args {
                 Long("at-least-one-of") => at_least_one_of.push(parser.value()?.parse()?),
                 Long("no-private") => parse_flag!(no_private),
                 Long("ignore-private") => parse_flag!(ignore_private),
+                Long("exclude-non-lib-packages") => parse_flag!(exclude_non_lib_packages),
                 Long("exclude-no-default-features") => parse_flag!(exclude_no_default_features),
                 Long("exclude-all-features") => parse_flag!(exclude_all_features),
                 Long("include-deps-features") => parse_flag!(include_deps_features),
@@ -514,6 +518,9 @@ impl Args {
         }
         match workspace_behavior {
             WorkspaceBehavior::Cargo => {
+                if exclude_non_lib_packages {
+                    conflicts("--workspace-behavior=cargo", "--exclude-non-lib-packages")?;
+                }
                 if each_feature {
                     conflicts("--workspace-behavior=cargo", "--each-feature")?;
                 }
@@ -687,6 +694,7 @@ impl Args {
             remove_dev_deps,
             no_private,
             ignore_private: ignore_private | no_private,
+            exclude_non_lib_packages,
             ignore_unknown_features,
             optional_deps,
             clean_per_run,
@@ -872,6 +880,7 @@ const HELP: &[HelpText<'_>] = &[
     ),
     ("", "--no-private", "", "Perform without `publish = false` crates", &[]),
     ("", "--ignore-private", "", "Skip to perform on `publish = false` packages", &[]),
+    ("", "--exclude-non-lib-packages", "", "Skip packages without a library target", &[]),
     (
         "",
         "--ignore-unknown-features",

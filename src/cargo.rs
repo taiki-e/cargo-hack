@@ -170,6 +170,7 @@ mod tests {
             features: BTreeMap::new(),
             manifest_path: Path::new("").into(),
             publish: true,
+            has_lib: true,
             rust_version: None,
         };
 

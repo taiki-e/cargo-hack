@@ -1,0 +1,10 @@
+[package]
+name = "tool"
+version = "0.0.0"
+
+[[example]]
+name = "demo"
+crate-type = ["rlib"]
+
+[workspace]
+members = ["mixed", "plugin"]

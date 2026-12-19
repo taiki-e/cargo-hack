@@ -36,6 +36,7 @@ OPTIONS:
                                          restore the original `Cargo.toml` after performed
         --no-private                     Perform without `publish = false` crates
         --ignore-private                 Skip to perform on `publish = false` packages
+        --exclude-non-lib-packages       Skip packages without a library target
         --ignore-unknown-features        Skip passing --features flag to `cargo` if that feature
                                          does not exist in the package
         --rust-version                   Perform commands on `package.rust-version`
