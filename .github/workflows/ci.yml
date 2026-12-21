@@ -89,6 +89,6 @@ jobs:
       - run: cargo test --workspace --all-features
       - run: |
           cargo install --path . --debug
-          cd -- tests/fixtures/real
+          CDPATH='' cd -P -- tests/fixtures/real
           cargo hack check --feature-powerset --workspace
           cargo uninstall cargo-hack
