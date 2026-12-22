@@ -33,12 +33,12 @@ concurrency:
 
 jobs:
   tidy:
-    uses: taiki-e/github-actions/.github/workflows/tidy.yml@d5f44f5388e7b81733e9d2117de735eba19057d0 # 2026.12.19
+    uses: taiki-e/github-actions/.github/workflows/tidy.yml@a9c52336cfa695d0d15adbfbbcf38f6cd28f5de2 # 2026.12.21
     permissions:
       security-events: write # for github/codeql-action/*
   test:
     needs: tidy
-    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@d5f44f5388e7b81733e9d2117de735eba19057d0 # 2026.12.19
+    uses: taiki-e/github-actions/.github/workflows/rust-test.yml@a9c52336cfa695d0d15adbfbbcf38f6cd28f5de2 # 2026.12.21
     permissions:
       security-events: write # for github/codeql-action/*
     with:
