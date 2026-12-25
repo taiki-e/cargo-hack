@@ -48,6 +48,7 @@ fn failure() {
         "--remove-dev-deps",
         "--no-private",
         "--ignore-private",
+        "--exclude-non-lib-packages",
         "--ignore-unknown-features",
         "--clean-toolchain-per-version",
         "--optional-deps",
@@ -167,6 +168,21 @@ fn virtual_all_in_subcrate() {
         running `cargo check` on member2
         ",
     );
+}
+
+#[test]
+fn exclude_non_lib_packages() {
+    let flag = "--exclude-non-lib-packages";
+    // The root binary has an example that emits an rlib, but no library target.
+    cargo_hack(["test", "--workspace", "--doc", flag, "--print-command-list"])
+        .assert_success("non_lib")
+        .stdout_contains(format!("mixed{MAIN_SEPARATOR}Cargo.toml"))
+        .stdout_contains(format!("plugin{MAIN_SEPARATOR}Cargo.toml"))
+        .stdout_not_contains("--manifest-path Cargo.toml")
+        .stdout_not_contains(flag);
+    cargo_hack(["test", "--workspace-behavior=cargo", flag])
+        .assert_failure("real")
+        .stderr_contains("may not be used together");
 }
 
 #[test]

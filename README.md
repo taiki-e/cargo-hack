@@ -178,6 +178,9 @@ OPTIONS:
         --ignore-private
             Skip to perform on `publish = false` packages.
 
+        --exclude-non-lib-packages
+            Skip packages without a library target.
+
         --ignore-unknown-features
             Skip passing --features flag to `cargo` if that feature does not exist in the package.
 
@@ -421,6 +424,15 @@ with `--no-dev-deps`.
 ### --ignore-private
 
 Skip to perform on `publish = false` crates.
+
+<!-- omit in toc -->
+### --exclude-non-lib-packages
+
+Skip packages without a library target. For example, use `cargo hack test --workspace --doc --exclude-non-lib-packages` in a workspace containing both libraries and binary-only packages.
+
+The filter checks for a library target regardless of crate type. Packages that only build a `cdylib`, `staticlib`, or `dylib` are still selected, even though `cargo test --doc` may reject them.
+
+This flag cannot be used with `--workspace-behavior=cargo`.
 
 <!-- omit in toc -->
 ### --no-private

@@ -239,6 +239,10 @@ enum Kind<'a> {
 
 fn determine_kind(cx: &Context, id: PackageId, multiple_packages: bool) -> Option<PackageRuns<'_>> {
     assert!(cx.subcommand.is_some());
+    if cx.exclude_non_lib_packages && !cx.packages(id).has_lib {
+        info!("skipped running on package without a library target `{}`", cx.name_verbose(id));
+        return None;
+    }
     if cx.ignore_private && cx.is_private(id) {
         info!("skipped running on private package `{}`", cx.name_verbose(id));
         return None;

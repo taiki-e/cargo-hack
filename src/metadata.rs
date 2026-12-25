@@ -312,6 +312,8 @@ pub(crate) struct Package {
     ///
     /// This is always `true` if running with a version of Cargo older than 1.39.
     pub(crate) publish: bool,
+    /// Whether this package has a library target, including a procedural macro.
+    pub(crate) has_lib: bool,
     /// The minimum supported Rust version of this package.
     ///
     /// This is always `None` if running with a version of Cargo older than 1.58.
@@ -326,6 +328,17 @@ impl Package {
             id: map.remove_string("id")?,
             name: map.remove_string("name")?,
             version: map.remove_string("version")?,
+            // An example can also emit an rlib. Only the target kind identifies a library.
+            has_lib: map.remove_array("targets")?.iter().any(|target| {
+                target["kind"].as_array().is_some_and(|kinds| {
+                    kinds.iter().filter_map(Value::as_str).any(|kind| {
+                        matches!(
+                            kind,
+                            "lib" | "rlib" | "dylib" | "cdylib" | "staticlib" | "proc-macro"
+                        )
+                    })
+                })
+            }),
             dependencies: map
                 .remove_array("dependencies")?
                 .into_iter()
