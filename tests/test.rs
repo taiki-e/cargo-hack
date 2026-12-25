@@ -292,6 +292,46 @@ fn package() {
 }
 
 #[test]
+fn package_patterns() {
+    cargo_hack(["check", "-p", "member*", "-p", "member1", "--exclude", "member[2]"])
+        .assert_success("virtual")
+        .stderr_contains("running `cargo check` on member1")
+        .stderr_not_contains("running `cargo check` on member2")
+        .stderr_not_contains("running `cargo check` on not_find_manifest");
+
+    cargo_hack(["check", "--package", "member?", "-p", "member1"])
+        .assert_success("virtual")
+        .stderr_contains("running `cargo check` on member1 (1/2)")
+        .stderr_contains("running `cargo check` on member2 (2/2)")
+        .stderr_not_contains("running `cargo check` on not_find_manifest");
+
+    cargo_hack(["check", "--workspace", "--exclude", "member?"])
+        .assert_success("virtual")
+        .stderr_contains("running `cargo check` on not_find_manifest")
+        .stderr_not_contains("running `cargo check` on member");
+
+    cargo_hack(["check", "-p", "member*", "-p", "missing*"])
+        .assert_failure("virtual")
+        .stderr_contains("package pattern(s) `missing*` not found in workspace");
+
+    cargo_hack(["check", "--workspace", "--exclude", "member["])
+        .assert_failure("virtual")
+        .stderr_contains("cannot build glob pattern from `member[`");
+
+    cargo_hack(["check", "--workspace", "--exclude", "*"])
+        .assert_failure("virtual")
+        .stderr_contains("no packages left after applying package patterns");
+
+    cargo_hack(["check", "-p", "member*", "--exclude", "member1", "--exclude", "member2"])
+        .assert_failure("virtual")
+        .stderr_contains("no packages left after applying package patterns");
+
+    cargo_hack(["check", "-p", "member1", "--exclude", "member1"])
+        .assert_success("virtual")
+        .stderr_not_contains("running `cargo check`");
+}
+
+#[test]
 fn package_no_packages() {
     cargo_hack(["check", "--package", "foo"])
         .assert_failure("virtual")
