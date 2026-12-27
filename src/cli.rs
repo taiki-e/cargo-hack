@@ -745,13 +745,29 @@ fn parse_grouped_features(
 // (short flag, long flag, value name, short descriptions, additional descriptions)
 type HelpText<'a> = (&'a str, &'a str, &'a str, &'a str, &'a [&'a str]);
 
-const HELP: &[HelpText<'_>] = &[
+const HELP: &[(&str, &[HelpText<'_>])] = &[
+    ("Package selection", PACKAGE_HELP),
+    ("Feature selection", FEATURE_HELP),
+    ("Targets and toolchains", TOOLCHAIN_HELP),
+    ("Manifest and lockfile options", MANIFEST_HELP),
+    ("Command execution", EXECUTION_HELP),
+    ("Output options", OUTPUT_HELP),
+    ("Help and version", GENERAL_HELP),
+];
+
+const PACKAGE_HELP: &[HelpText<'_>] = &[
     ("-p", "--package", "<SPEC>...", "Package(s) to check", &[]),
     ("", "--all", "", "Alias for --workspace", &[]),
     ("", "--workspace", "", "Perform command for all packages in the workspace", &[]),
     ("", "--exclude", "<SPEC>...", "Exclude packages from the check", &[]),
-    ("", "--manifest-path", "<PATH>", "Path to Cargo.toml", &[]),
-    ("", "--locked", "", "Require Cargo.lock is up to date", &[]),
+    ("", "--ignore-private", "", "Skip to perform on `publish = false` packages", &[]),
+    ("", "--workspace-behavior=cargo", "", "Use Cargo's workspace handling", &[
+        "This is for use cases where cargo-hack's workspace handling does not work.",
+        "Note that this is incompatible with flags that require cargo-hack's workspace handling to work properly (e.g., `--each-feature`, `--feature-powerset`, etc.).",
+    ]),
+];
+
+const FEATURE_HELP: &[HelpText<'_>] = &[
     (
         "-F",
         "--features",
@@ -823,10 +839,6 @@ const HELP: &[HelpText<'_>] = &[
             "This flag can only be used together with --feature-powerset flag.",
         ],
     ),
-    ("", "--target", "<TRIPLE>", "Build for specified target triple", &[
-        "Comma-separated lists of targets are not supported, but you can specify the whole --target option multiple times to do multiple targets.",
-        "This is actually not a cargo-hack option, it is interpreted by Cargo itself.",
-    ]),
     (
         "",
         "--mutually-exclusive-features",
@@ -858,20 +870,6 @@ const HELP: &[HelpText<'_>] = &[
         &["This flag can only be used together with either --each-feature flag or \
              --feature-powerset flag."],
     ),
-    ("", "--no-dev-deps", "", "Perform without dev-dependencies", &[
-        "Note that this flag removes dev-dependencies from real `Cargo.toml` while cargo-hack is \
-         running and restores it when finished.",
-    ]),
-    (
-        "",
-        "--remove-dev-deps",
-        "",
-        "Equivalent to --no-dev-deps flag except for does not restore the original `Cargo.toml` \
-         after performed",
-        &[],
-    ),
-    ("", "--no-private", "", "Perform without `publish = false` crates", &[]),
-    ("", "--ignore-private", "", "Skip to perform on `publish = false` packages", &[]),
     (
         "",
         "--ignore-unknown-features",
@@ -879,6 +877,13 @@ const HELP: &[HelpText<'_>] = &[
         "Skip passing --features flag to `cargo` if that feature does not exist in the package",
         &["This flag can be used with --features, --include-features, or --group-features."],
     ),
+];
+
+const TOOLCHAIN_HELP: &[HelpText<'_>] = &[
+    ("", "--target", "<TRIPLE>", "Build for specified target triple", &[
+        "Comma-separated lists of targets are not supported, but you can specify the whole --target option multiple times to do multiple targets.",
+        "This is actually not a cargo-hack option, it is interpreted by Cargo itself.",
+    ]),
     ("", "--rust-version", "", "Perform commands on `package.rust-version`", &[
         "This cannot be used with --version-range.",
     ]),
@@ -902,6 +907,27 @@ const HELP: &[HelpText<'_>] = &[
         "Specify the version interval of --version-range (default to `1`)",
         &["This flag can only be used together with --version-range flag."],
     ),
+];
+
+const MANIFEST_HELP: &[HelpText<'_>] = &[
+    ("", "--manifest-path", "<PATH>", "Path to Cargo.toml", &[]),
+    ("", "--locked", "", "Require Cargo.lock is up to date", &[]),
+    ("", "--no-dev-deps", "", "Perform without dev-dependencies", &[
+        "Note that this flag removes dev-dependencies from real `Cargo.toml` while cargo-hack is \
+         running and restores it when finished.",
+    ]),
+    (
+        "",
+        "--remove-dev-deps",
+        "",
+        "Equivalent to --no-dev-deps flag except for does not restore the original `Cargo.toml` \
+         after performed",
+        &[],
+    ),
+    ("", "--no-private", "", "Perform without `publish = false` crates", &[]),
+];
+
+const EXECUTION_HELP: &[HelpText<'_>] = &[
     ("", "--clean-per-run", "", "Remove artifacts for that package before running the command", &[
         "If used this flag with --workspace, --each-feature, or --feature-powerset, artifacts will \
          be removed before each run.",
@@ -924,19 +950,21 @@ const HELP: &[HelpText<'_>] = &[
     ("", "--keep-going", "", "Keep going on failure", &[]),
     ("", "--partition", "<M/N>", "Partition runs and execute only its subset according to M/N", &[
     ]),
+    ("", "--print-command-list", "", "Print commands without run (Unstable)", &[]),
+    ("", "--no-manifest-path", "", "Do not pass --manifest-path option to cargo (Unstable)", &[]),
+];
+
+const OUTPUT_HELP: &[HelpText<'_>] = &[
     ("", "--log-group", "<KIND>", "Log grouping: none, github-actions", &[
         "If this option is not used, the environment will be automatically detected.",
     ]),
-    ("", "--workspace-behavior=cargo", "", "Use Cargo's workspace handling", &[
-        "This is for use cases where cargo-hack's workspace handling does not work.",
-        "Note that this is incompatible with flags that require cargo-hack's workspace handling to work properly (e.g., `--each-feature`, `--feature-powerset`, etc.).",
-    ]),
-    ("", "--print-command-list", "", "Print commands without run (Unstable)", &[]),
-    ("", "--no-manifest-path", "", "Do not pass --manifest-path option to cargo (Unstable)", &[]),
     ("-v", "--verbose", "", "Use verbose output", &[]),
     ("", "--color", "<WHEN>", "Coloring: auto, always, never", &[
         "This flag will be propagated to cargo.",
     ]),
+];
+
+const GENERAL_HELP: &[HelpText<'_>] = &[
     ("-h", "--help", "", "Prints help information", &[]),
     ("-V", "--version", "", "Prints version information", &[]),
 ];
@@ -994,38 +1022,41 @@ impl fmt::Display for Help {
 USAGE:
     cargo hack [OPTIONS] [SUBCOMMAND]\n
 Use -h for short descriptions and --help for more details.\n
-OPTIONS:",
+OPTIONS:\n",
             env!("CARGO_PKG_NAME"),
             env!("CARGO_PKG_DESCRIPTION")
         )?;
 
-        for &(short, long, value_name, desc, additional) in HELP {
-            write!(f, "    {short:2}{} ", if short.is_empty() { " " } else { "," })?;
-            if self.long {
-                f.write_str(long)?;
-                if !value_name.is_empty() {
-                    write!(f, " {value_name}")?;
-                }
-                f.write_str("\n")?;
-                write(f, 12, true, self.term_size, desc)?;
-                f.write_str(".\n\n")?;
-                for desc in additional {
+        for &(heading, options) in HELP {
+            writeln!(f, "{heading}:")?;
+            for &(short, long, value_name, desc, additional) in options {
+                write!(f, "    {short:2}{} ", if short.is_empty() { " " } else { "," })?;
+                if self.long {
+                    f.write_str(long)?;
+                    if !value_name.is_empty() {
+                        write!(f, " {value_name}")?;
+                    }
+                    f.write_str("\n")?;
                     write(f, 12, true, self.term_size, desc)?;
-                    f.write_str("\n\n")?;
-                }
-            } else {
-                if value_name.is_empty() {
-                    write!(f, "{long:32} ")?;
+                    f.write_str(".\n\n")?;
+                    for desc in additional {
+                        write(f, 12, true, self.term_size, desc)?;
+                        f.write_str("\n\n")?;
+                    }
                 } else {
-                    let long = format!("{long} {value_name}");
-                    write!(f, "{long:32} ")?;
+                    if value_name.is_empty() {
+                        write!(f, "{long:32} ")?;
+                    } else {
+                        let long = format!("{long} {value_name}");
+                        write!(f, "{long:32} ")?;
+                    }
+                    write(f, 41, false, self.term_size, desc)?;
+                    f.write_str("\n")?;
                 }
-                write(f, 41, false, self.term_size, desc)?;
+            }
+            if !self.long {
                 f.write_str("\n")?;
             }
-        }
-        if !self.long {
-            f.write_str("\n")?;
         }
 
         f.write_str(
@@ -1102,7 +1133,7 @@ For more information try --help",
 }
 
 fn get_help(flag: &str) -> Option<&'static HelpText<'static>> {
-    HELP.iter().find(|&(s, l, ..)| *s == flag || *l == flag)
+    HELP.iter().flat_map(|&(_, options)| options).find(|&(s, l, ..)| *s == flag || *l == flag)
 }
 
 enum OwnedFlag {

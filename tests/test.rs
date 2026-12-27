@@ -60,6 +60,15 @@ fn failure() {
             flag.split('=').next().unwrap()
         ));
     }
+
+    // The duplicate-argument diagnostic still finds value names across help sections.
+    for (flag, usage) in
+        [("--manifest-path=foo", "--manifest-path <PATH>"), ("--color=auto", "--color <WHEN>")]
+    {
+        cargo_hack(["check", flag, flag])
+            .assert_failure("real")
+            .stderr_contains(format!("cargo hack check {usage}"));
+    }
 }
 
 #[test]

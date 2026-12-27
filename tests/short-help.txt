@@ -7,12 +7,16 @@ USAGE:
 Use -h for short descriptions and --help for more details.
 
 OPTIONS:
+
+Package selection:
     -p, --package <SPEC>...              Package(s) to check
         --all                            Alias for --workspace
         --workspace                      Perform command for all packages in the workspace
         --exclude <SPEC>...              Exclude packages from the check
-        --manifest-path <PATH>           Path to Cargo.toml
-        --locked                         Require Cargo.lock is up to date
+        --ignore-private                 Skip to perform on `publish = false` packages
+        --workspace-behavior=cargo       Use Cargo's workspace handling
+
+Feature selection:
     -F, --features <FEATURES>...         Space or comma separated list of features to activate
         --each-feature                   Perform for each feature of the package
         --feature-powerset               Perform for the feature powerset of the package
@@ -24,25 +28,32 @@ OPTIONS:
         --depth <NUM>                    Specify a max number of simultaneous feature flags of
                                          --feature-powerset
         --group-features <FEATURES>...   Space or comma separated list of features to group
-        --target <TRIPLE>                Build for specified target triple
         --mutually-exclusive-features <FEATURES>... Space or comma separated list of features to not use
                                          together
         --at-least-one-of <FEATURES>...  Space or comma separated list of features. Skips sets of
                                          features that don't enable any of the features listed
         --include-features <FEATURES>... Include only the specified features in the feature
                                          combinations instead of package features
-        --no-dev-deps                    Perform without dev-dependencies
-        --remove-dev-deps                Equivalent to --no-dev-deps flag except for does not
-                                         restore the original `Cargo.toml` after performed
-        --no-private                     Perform without `publish = false` crates
-        --ignore-private                 Skip to perform on `publish = false` packages
         --ignore-unknown-features        Skip passing --features flag to `cargo` if that feature
                                          does not exist in the package
+
+Targets and toolchains:
+        --target <TRIPLE>                Build for specified target triple
         --rust-version                   Perform commands on `package.rust-version`
         --version-range [START]..[=END]  Perform commands on a specified (inclusive) range of Rust
                                          versions
         --version-step <NUM>             Specify the version interval of --version-range (default
                                          to `1`)
+
+Manifest and lockfile options:
+        --manifest-path <PATH>           Path to Cargo.toml
+        --locked                         Require Cargo.lock is up to date
+        --no-dev-deps                    Perform without dev-dependencies
+        --remove-dev-deps                Equivalent to --no-dev-deps flag except for does not
+                                         restore the original `Cargo.toml` after performed
+        --no-private                     Perform without `publish = false` crates
+
+Command execution:
         --clean-per-run                  Remove artifacts for that package before running the
                                          command
         --clean-per-version              Remove artifacts per Rust version
@@ -50,12 +61,15 @@ OPTIONS:
         --keep-going                     Keep going on failure
         --partition <M/N>                Partition runs and execute only its subset according to
                                          M/N
-        --log-group <KIND>               Log grouping: none, github-actions
-        --workspace-behavior=cargo       Use Cargo's workspace handling
         --print-command-list             Print commands without run (Unstable)
         --no-manifest-path               Do not pass --manifest-path option to cargo (Unstable)
+
+Output options:
+        --log-group <KIND>               Log grouping: none, github-actions
     -v, --verbose                        Use verbose output
         --color <WHEN>                   Coloring: auto, always, never
+
+Help and version:
     -h, --help                           Prints help information
     -V, --version                        Prints version information
 
