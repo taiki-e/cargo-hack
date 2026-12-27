@@ -7,6 +7,8 @@ USAGE:
 Use -h for short descriptions and --help for more details.
 
 OPTIONS:
+
+Package selection:
     -p, --package <SPEC>...
             Package(s) to check.
 
@@ -19,12 +21,18 @@ OPTIONS:
         --exclude <SPEC>...
             Exclude packages from the check.
 
-        --manifest-path <PATH>
-            Path to Cargo.toml.
+        --ignore-private
+            Skip to perform on `publish = false` packages.
 
-        --locked
-            Require Cargo.lock is up to date.
+        --workspace-behavior=cargo
+            Use Cargo's workspace handling.
 
+            This is for use cases where cargo-hack's workspace handling does not work.
+
+            Note that this is incompatible with flags that require cargo-hack's workspace handling
+            to work properly (e.g., `--each-feature`, `--feature-powerset`, etc.).
+
+Feature selection:
     -F, --features <FEATURES>...
             Space or comma separated list of features to activate.
 
@@ -100,14 +108,6 @@ OPTIONS:
 
             This flag can only be used together with --feature-powerset flag.
 
-        --target <TRIPLE>
-            Build for specified target triple.
-
-            Comma-separated lists of targets are not supported, but you can specify the whole
-            --target option multiple times to do multiple targets.
-
-            This is actually not a cargo-hack option, it is interpreted by Cargo itself.
-
         --mutually-exclusive-features <FEATURES>...
             Space or comma separated list of features to not use together.
 
@@ -132,26 +132,19 @@ OPTIONS:
             This flag can only be used together with either --each-feature flag or
             --feature-powerset flag.
 
-        --no-dev-deps
-            Perform without dev-dependencies.
-
-            Note that this flag removes dev-dependencies from real `Cargo.toml` while cargo-hack is
-            running and restores it when finished.
-
-        --remove-dev-deps
-            Equivalent to --no-dev-deps flag except for does not restore the original `Cargo.toml`
-            after performed.
-
-        --no-private
-            Perform without `publish = false` crates.
-
-        --ignore-private
-            Skip to perform on `publish = false` packages.
-
         --ignore-unknown-features
             Skip passing --features flag to `cargo` if that feature does not exist in the package.
 
             This flag can be used with --features, --include-features, or --group-features.
+
+Targets and toolchains:
+        --target <TRIPLE>
+            Build for specified target triple.
+
+            Comma-separated lists of targets are not supported, but you can specify the whole
+            --target option multiple times to do multiple targets.
+
+            This is actually not a cargo-hack option, it is interpreted by Cargo itself.
 
         --rust-version
             Perform commands on `package.rust-version`.
@@ -174,6 +167,27 @@ OPTIONS:
 
             This flag can only be used together with --version-range flag.
 
+Manifest and lockfile options:
+        --manifest-path <PATH>
+            Path to Cargo.toml.
+
+        --locked
+            Require Cargo.lock is up to date.
+
+        --no-dev-deps
+            Perform without dev-dependencies.
+
+            Note that this flag removes dev-dependencies from real `Cargo.toml` while cargo-hack is
+            running and restores it when finished.
+
+        --remove-dev-deps
+            Equivalent to --no-dev-deps flag except for does not restore the original `Cargo.toml`
+            after performed.
+
+        --no-private
+            Perform without `publish = false` crates.
+
+Command execution:
         --clean-per-run
             Remove artifacts for that package before running the command.
 
@@ -202,24 +216,17 @@ OPTIONS:
         --partition <M/N>
             Partition runs and execute only its subset according to M/N.
 
-        --log-group <KIND>
-            Log grouping: none, github-actions.
-
-            If this option is not used, the environment will be automatically detected.
-
-        --workspace-behavior=cargo
-            Use Cargo's workspace handling.
-
-            This is for use cases where cargo-hack's workspace handling does not work.
-
-            Note that this is incompatible with flags that require cargo-hack's workspace handling
-            to work properly (e.g., `--each-feature`, `--feature-powerset`, etc.).
-
         --print-command-list
             Print commands without run (Unstable).
 
         --no-manifest-path
             Do not pass --manifest-path option to cargo (Unstable).
+
+Output options:
+        --log-group <KIND>
+            Log grouping: none, github-actions.
+
+            If this option is not used, the environment will be automatically detected.
 
     -v, --verbose
             Use verbose output.
@@ -229,6 +236,7 @@ OPTIONS:
 
             This flag will be propagated to cargo.
 
+Help and version:
     -h, --help
             Prints help information.
 
