@@ -10,6 +10,7 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
+use fs_err as fs;
 use test_helper::git::assert_diff;
 
 use self::auxiliary::*;
@@ -1625,6 +1626,75 @@ fn rust_version() {
             ::group::running `rustup run 1.78 cargo check --target {TARGET}` on rust-version-install (1/1)
             "
         ));
+}
+
+#[test]
+fn rust_version_generates_lockfile_for_fallback() {
+    if !has_rustup() {
+        return;
+    }
+    let _r = RUSTUP_TOOLCHAIN_CHANGES.lock().unwrap_or_else(PoisonError::into_inner);
+
+    for (resolver, env_resolver, fallback) in [
+        ("allow", None, false),
+        ("fallback", None, true),
+        ("allow", Some("fallback"), true),
+        ("fallback", Some("allow"), false),
+    ] {
+        let project = tempfile::tempdir().unwrap();
+        let root = project.path();
+        let write = |path: &str, text: &str| {
+            let path = root.join(path);
+            fs::create_dir_all(path.parent().unwrap()).unwrap();
+            fs::write(path, text).unwrap();
+        };
+        write(
+            "Cargo.toml",
+            "[package]\nname = \"msrv-fixture\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\
+             rust-version = \"1.63\"\n\n[dependencies]\nmsrv-example = \"1\"\n",
+        );
+        write("src/lib.rs", "pub fn value() -> u32 { msrv_example::value() }\n");
+        write(
+            ".cargo/config.toml",
+            &format!(
+                "[source.crates-io]\nreplace-with = \"fixture-vendor\"\n\
+                 [source.fixture-vendor]\ndirectory = \"vendor\"\n\
+                 [resolver]\nincompatible-rust-versions = \"{resolver}\"\n",
+            ),
+        );
+        for (version, rust) in [("1.0.0", "1.63"), ("1.1.0", "1.85")] {
+            let dep = format!("vendor/msrv-example-{version}");
+            write(
+                &format!("{dep}/Cargo.toml"),
+                &format!(
+                    "[package]\nname = \"msrv-example\"\nversion = \"{version}\"\n\
+                     edition = \"2021\"\nrust-version = \"{rust}\"\n",
+                ),
+            );
+            write(&format!("{dep}/src/lib.rs"), "pub fn value() -> u32 { 42 }\n");
+            write(&format!("{dep}/.cargo-checksum.json"), r#"{"files":{},"package":null}"#);
+        }
+        let nested = root.join("nested");
+        fs::create_dir(&nested).unwrap();
+        let mut command =
+            cargo_hack(["check", "--rust-version", "--offline", "--manifest-path=../Cargo.toml"]);
+        let key = "CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS";
+        if let Some(value) = env_resolver {
+            command.env(key, value);
+        } else {
+            command.env_remove(key);
+        }
+        let output = command.current_dir(nested).output().unwrap();
+        assert_eq!(
+            output.status.success(),
+            fallback,
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        let version = if fallback { "1.0.0" } else { "1.1.0" };
+        let lockfile = fs::read_to_string(root.join("Cargo.lock")).unwrap();
+        assert!(lockfile.contains(&format!("name = \"msrv-example\"\nversion = \"{version}\"")));
+    }
 }
 
 #[test]
